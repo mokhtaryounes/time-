@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>تراكر 120 يوم متجاوب</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+body {
+    font-family: Arial, sans-serif;
+    text-align: center;
+    background: #111;
+    color: #fff;
+    padding: 20px;
+    margin: 0;
+}
+h1 {
+    margin-bottom: 20px;
+    color: #4CAF50;
+    font-size: 1.8rem;
+}
+#timer {
+    font-size: 3rem;
+    margin: 20px 0;
+}
+button {
+    padding: 10px 20px;
+    font-size: 1.2rem;
+    margin: 10px;
+    cursor: pointer;
+    border: none;
+    border-radius: 8px;
+    background-color: #4CAF50;
+    color: white;
+}
+button:hover {
+    background-color: #45a049;
+}
+.chart-container {
+    position: relative;
+    width: 100%;
+    max-width: 1000px;
+    margin: 30px auto;
+}
+canvas {
+    background: #222;
+    border-radius: 10px;
+}
+@media(max-width:600px){
+    #timer {
+        font-size: 2rem;
+    }
+    button {
+        font-size: 1rem;
+        padding: 8px 16px;
+    }
+}
+</style>
+</head>
+<body>
+
+<h1>تراكر المذاكرة 120 يوم ⏱️</h1>
+<div id="timer">00:00</div>
+<button id="startStop">ابدأ المذاكرة</button>
+
+<div class="chart-container">
+    <canvas id="studyChart"></canvas>
+</div>
+
+<script>
+let seconds = 0;
+let minutes = 0;
+let timerInterval = null;
+let isRunning = false;
+
+const timerDisplay = document.getElementById('timer');
+const startStopBtn = document.getElementById('startStop');
+const ctx = document.getElementById('studyChart').getContext('2d');
+
+// تحميل البيانات من localStorage أو تهيئتها
+let studyData = JSON.parse(localStorage.getItem('studyData')) || Array(120).fill(0);
+
+// تحديث المؤقت
+function updateTimer() {
+    seconds++;
+    if(seconds === 60){
+        seconds = 0;
+        minutes++;
+    }
+    let sec = seconds < 10 ? "0" + seconds : seconds;
+    let min = minutes < 10 ? "0" + minutes : minutes;
+    timerDisplay.textContent = `${min}:${sec}`;
+}
+
+// زر البدء/الإيقاف
+startStopBtn.addEventListener('click', () => {
+    if(!isRunning){
+        timerInterval = setInterval(updateTimer, 1000);
+        startStopBtn.textContent = "أوقف المذاكرة";
+        isRunning = true;
+    } else {
+        clearInterval(timerInterval);
+        startStopBtn.textContent = "ابدأ المذاكرة";
+        isRunning = false;
+
+        let totalMinutes = minutes + seconds/60;
+
+        // إيجاد أول يوم فارغ لتسجيل الجلسة
+        let dayIndex = Math.min(studyData.length-1, studyData.findIndex(v => v===0));
+        studyData[dayIndex] += totalMinutes;
+
+        localStorage.setItem('studyData', JSON.stringify(studyData));
+
+        // إعادة ضبط المؤقت
+        seconds = 0;
+        minutes = 0;
+        timerDisplay.textContent = "00:00";
+
+        updateChart();
+    }
+});
+
+// الرسم البياني
+let studyChart;
+function updateChart() {
+    const labels = [];
+    for(let i=1;i<=120;i++) labels.push("اليوم " + i);
+
+    if(studyChart) studyChart.destroy();
+
+    studyChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: labels,
+            datasets: [{
+                label: 'دقائق المذاكرة',
+                data: studyData.map(v => Math.round(v)),
+                backgroundColor: '#4CAF50'
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { labels: { color: 'white' } }
+            },
+            scales: {
+                x: { ticks: { color: 'white', autoSkip: true, maxTicksLimit: 20 } },
+                y: { ticks: { color: 'white' }, beginAtZero: true }
+            }
+        }
+    });
+}
+
+// تهيئة الرسم البياني عند تحميل الصفحة
+updateChart();
+</script>
+
+</body>
+</html>
